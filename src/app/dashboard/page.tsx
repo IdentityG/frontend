@@ -259,58 +259,101 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Room Types & Pricing */}
+        {/* Destinations & Room Types */}
         <Card className="bg-gray-800/50 backdrop-blur-sm border-gray-700">
           <CardHeader className="border-b border-gray-700">
             <CardTitle className="text-2xl text-white flex items-center gap-2">
               <Hotel className="h-6 w-6 text-amber-500" />
-              Room Types & AI Pricing
+              Destinations & Room Types
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
-            <div className="grid md:grid-cols-2 gap-6">
-              {roomTypes.map((room) => (
-                <Card key={room.id} className="bg-gray-900/50 border-gray-700">
-                  <CardContent className="p-6">
-                    <div className="flex items-start justify-between mb-4">
-                      <div>
-                        <h3 className="text-xl font-bold text-white mb-1">{room.name}</h3>
-                        <p className="text-gray-400 text-sm">{room.description}</p>
-                      </div>
-                      <Badge className="bg-blue-500">{room.total_count} rooms</Badge>
-                    </div>
-                    
-                    <div className="space-y-3 mb-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-gray-400 text-sm">Base Rate</span>
-                        <span className="text-white font-semibold">ETB {room.base_rate_etb.toLocaleString()}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-gray-400 text-sm">Floor Rate</span>
-                        <span className="text-green-400 font-semibold">ETB {room.floor_rate_etb.toLocaleString()}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-gray-400 text-sm">Ceiling Rate</span>
-                        <span className="text-amber-400 font-semibold">ETB {room.ceiling_rate_etb.toLocaleString()}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-gray-400 text-sm">Max Occupancy</span>
-                        <span className="text-white font-semibold">{room.max_occupancy} guests</span>
-                      </div>
-                    </div>
+            <div className="space-y-8">
+              {destinations.map((dest) => (
+                <div key={dest.id} className="border-b border-gray-700 last:border-0 pb-6 last:pb-0">
+                  <div className="flex items-center gap-3 mb-4">
+                    <MapPin className="h-5 w-5 text-amber-500" />
+                    <h3 className="text-xl font-bold text-white">{dest.name}</h3>
+                    <Badge className="bg-blue-500">{dest.location}</Badge>
+                  </div>
+                  
+                  <div className="grid md:grid-cols-3 gap-4">
+                    {/* Standard Room */}
+                    <Card className="bg-gray-900/50 border-gray-700">
+                      <CardContent className="p-4">
+                        <h4 className="text-lg font-semibold text-white mb-3">Standard Room</h4>
+                        <div className="space-y-2 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-gray-400">Base Rate</span>
+                            <span className="text-white font-semibold">ETB 8,000</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-400">Rooms</span>
+                            <span className="text-white">20-30</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-400">Occupancy</span>
+                            <span className="text-white">2 guests</span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
 
-                    <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Sparkles className="h-4 w-4 text-amber-500" />
-                        <span className="text-amber-500 text-sm font-semibold">AI Pricing Range</span>
-                      </div>
-                      <p className="text-gray-300 text-xs">
-                        Dynamic pricing adjusts rates between floor and ceiling based on demand, occupancy, and market conditions
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
+                    {/* Deluxe Room */}
+                    <Card className="bg-gray-900/50 border-gray-700">
+                      <CardContent className="p-4">
+                        <h4 className="text-lg font-semibold text-white mb-3">Deluxe Room</h4>
+                        <div className="space-y-2 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-gray-400">Base Rate</span>
+                            <span className="text-white font-semibold">ETB 12,000</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-400">Rooms</span>
+                            <span className="text-white">15-22</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-400">Occupancy</span>
+                            <span className="text-white">2-3 guests</span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    {/* Suite */}
+                    <Card className="bg-gray-900/50 border-gray-700">
+                      <CardContent className="p-4">
+                        <h4 className="text-lg font-semibold text-white mb-3">Suite</h4>
+                        <div className="space-y-2 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-gray-400">Base Rate</span>
+                            <span className="text-white font-semibold">ETB 18,000</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-400">Rooms</span>
+                            <span className="text-white">8-12</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-400">Occupancy</span>
+                            <span className="text-white">3-4 guests</span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
               ))}
+            </div>
+
+            <div className="mt-6 bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Sparkles className="h-5 w-5 text-amber-500" />
+                <span className="text-amber-500 font-semibold">Airline-Style Dynamic Pricing</span>
+              </div>
+              <p className="text-gray-300 text-sm">
+                Prices adjust automatically based on booking time, occupancy, weekends, and Ethiopian holidays. 
+                Early bookers get up to 10% discount. Last-minute bookings pay premium rates.
+              </p>
             </div>
           </CardContent>
         </Card>

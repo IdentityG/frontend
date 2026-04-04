@@ -17,15 +17,20 @@ import {
   Users,
   Search,
   Star,
-  TrendingUp,
   Award,
   Filter,
   ChevronLeft,
   ChevronRight,
+  Mail,
+  Globe,
+  Briefcase,
+  Wallet,
+  Trophy,
+  BedDouble,
 } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 
-function AdminUsersContent() {
+export default function AdminUsersPage() {
   const router = useRouter();
   const [users, setUsers] = useState<any[]>([]);
   const [stats, setStats] = useState<any>(null);
@@ -43,18 +48,14 @@ function AdminUsersContent() {
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({
-        skip: ((page - 1) * 20).toString(),
-        limit: "20",
-        ...(search && { search }),
-        ...(tierFilter !== "all" && { tier: tierFilter }),
+      const res = await fetch(`${API_BASE}/api/users/list?t=${Date.now()}`, {
+        cache: 'no-store'
       });
-
-      const res = await fetch(`${API_BASE}/api/users/admin/all?${params}`);
       if (res.ok) {
         const data = await res.json();
-        setUsers(data.users);
-        setTotalPages(data.pages);
+        console.log("Users fetched:", data); // Debug log
+        setUsers(data);
+        setTotalPages(1); // Simple pagination for now
       }
     } catch (err) {
       console.error("Failed to fetch users:", err);
@@ -65,10 +66,38 @@ function AdminUsersContent() {
 
   const fetchStats = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/users/admin/stats`);
+      const res = await fetch(`${API_BASE}/api/users/list`);
       if (res.ok) {
-        const data = await res.json();
-        setStats(data);
+        const users = await res.json();
+        
+        // Calculate stats from users
+        const tierDistribution = {
+          none: 0,
+          silver: 0,
+          gold: 0,
+          platinum: 0
+        };
+        
+        users.forEach((user: any) => {
+          const points = user.loyalty_points || 0;
+          if (points >= 5000) tierDistribution.platinum++;
+          else if (points >= 3000) tierDistribution.gold++;
+          else if (points >= 1000) tierDistribution.silver++;
+          else tierDistribution.none++;
+        });
+        
+        setStats({
+          total_users: users.length,
+          tier_distribution: tierDistribution,
+          top_spenders: users
+            .sort((a: any, b: any) => (b.total_spent_etb || 0) - (a.total_spent_etb || 0))
+            .slice(0, 5)
+            .map((u: any) => ({
+              name: u.full_name,
+              total_spend_etb: u.total_spent_etb || 0,
+              loyalty_tier: u.loyalty_points >= 5000 ? "platinum" : u.loyalty_points >= 3000 ? "gold" : u.loyalty_points >= 1000 ? "silver" : "none"
+            }))
+        });
       }
     } catch (err) {
       console.error("Failed to fetch stats:", err);
@@ -97,304 +126,303 @@ function AdminUsersContent() {
     }
   };
 
-  const getTierColor = (tier: string) => {
-    switch (tier) {
+  // Modern soft-badge color mapping
+  const getTierStyles = (tier: string) => {
+    switch (tier?.toLowerCase()) {
       case "platinum":
-        return "bg-purple-500 text-white";
+        return "bg-violet-100 text-violet-700 border-violet-200 hover:bg-violet-100";
       case "gold":
-        return "bg-yellow-500 text-white";
+        return "bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-100";
       case "silver":
-        return "bg-gray-400 text-white";
+        return "bg-slate-200 text-slate-700 border-slate-300 hover:bg-slate-200";
       default:
-        return "bg-blue-500 text-white";
+        return "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50";
     }
   };
 
+  const getInitials = (name: string) => {
+    return name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .substring(0, 2)
+      .toUpperCase();
+  };
+
   return (
-    <div className="p-8 max-w-[1600px] mx-auto space-y-8">
-      {/* Header */}
-      <div className="flex justify-between items-start">
-        <div>
-          <h1 className="text-3xl font-bold text-white mb-2">User Management</h1>
-          <p className="text-muted-foreground">Manage guest profiles and loyalty tiers</p>
+    <div className="min-h-screen bg-slate-50 pb-12">
+      <div className="p-8 max-w-[1600px] mx-auto space-y-8">
+        
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+              User Management
+            </h1>
+            <p className="text-slate-500 mt-1 text-sm">
+              Manage guest profiles, loyalty tiers, and view revenue analytics
+            </p>
+          </div>
+          <Button onClick={() => router.push("/dashboard")} variant="outline" className="bg-white">
+            Back to Dashboard
+          </Button>
         </div>
-        <Button onClick={() => router.push("/dashboard")} variant="outline">
-          Back to Dashboard
-        </Button>
-      </div>
 
-      {/* Stats Cards */}
-      {stats && (
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
-          <Card className="shadow-lg border-2 border-blue-200">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
+        {/* Stats Cards */}
+        {stats && (
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <Card className="border-none shadow-sm bg-white">
+              <CardContent className="p-5 flex items-center gap-4">
+                <div className="p-3 bg-blue-50 rounded-xl text-blue-600">
+                  <Users className="h-6 w-6" />
+                </div>
                 <div>
-                  <p className="text-sm text-gray-600 font-semibold mb-1">Total Users</p>
-                  <p className="text-3xl font-bold text-gray-900">{stats.total_users}</p>
+                  <p className="text-sm font-medium text-slate-500">Total Users</p>
+                  <p className="text-2xl font-bold text-slate-900">{stats.total_users}</p>
                 </div>
-                <Users className="h-10 w-10 text-blue-600" />
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
 
-          <Card className="shadow-lg border-2 border-blue-200">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
+            <Card className="border-none shadow-sm bg-white">
+              <CardContent className="p-5 flex items-center gap-4">
+                <div className="p-3 bg-slate-100 rounded-xl text-slate-600">
+                  <Star className="h-6 w-6" />
+                </div>
                 <div>
-                  <p className="text-sm text-gray-600 font-semibold mb-1">Member</p>
-                  <p className="text-3xl font-bold text-gray-900">{stats.tier_distribution.none}</p>
+                  <p className="text-sm font-medium text-slate-500">Members</p>
+                  <p className="text-2xl font-bold text-slate-900">{stats.tier_distribution.none || 0}</p>
                 </div>
-                <div className="h-10 w-10 rounded-full bg-blue-500 flex items-center justify-center">
-                  <Star className="h-6 w-6 text-white" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
 
-          <Card className="shadow-lg border-2 border-gray-300">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
+            <Card className="border-none shadow-sm bg-white">
+              <CardContent className="p-5 flex items-center gap-4">
+                <div className="p-3 bg-slate-200 rounded-xl text-slate-700">
+                  <Star className="h-6 w-6 fill-slate-400 text-slate-400" />
+                </div>
                 <div>
-                  <p className="text-sm text-gray-600 font-semibold mb-1">Silver</p>
-                  <p className="text-3xl font-bold text-gray-900">{stats.tier_distribution.silver}</p>
+                  <p className="text-sm font-medium text-slate-500">Silver</p>
+                  <p className="text-2xl font-bold text-slate-900">{stats.tier_distribution.silver || 0}</p>
                 </div>
-                <div className="h-10 w-10 rounded-full bg-gray-400 flex items-center justify-center">
-                  <Star className="h-6 w-6 text-white" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
 
-          <Card className="shadow-lg border-2 border-yellow-300">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
+            <Card className="border-none shadow-sm bg-white">
+              <CardContent className="p-5 flex items-center gap-4">
+                <div className="p-3 bg-amber-50 rounded-xl text-amber-500">
+                  <Star className="h-6 w-6 fill-amber-400 text-amber-400" />
+                </div>
                 <div>
-                  <p className="text-sm text-gray-600 font-semibold mb-1">Gold</p>
-                  <p className="text-3xl font-bold text-gray-900">{stats.tier_distribution.gold}</p>
+                  <p className="text-sm font-medium text-slate-500">Gold</p>
+                  <p className="text-2xl font-bold text-slate-900">{stats.tier_distribution.gold || 0}</p>
                 </div>
-                <div className="h-10 w-10 rounded-full bg-yellow-500 flex items-center justify-center">
-                  <Star className="h-6 w-6 text-white" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
 
-          <Card className="shadow-lg border-2 border-purple-300">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
+            <Card className="border-none shadow-sm bg-white">
+              <CardContent className="p-5 flex items-center gap-4">
+                <div className="p-3 bg-violet-50 rounded-xl text-violet-600">
+                  <Star className="h-6 w-6 fill-violet-500 text-violet-500" />
+                </div>
                 <div>
-                  <p className="text-sm text-gray-600 font-semibold mb-1">Platinum</p>
-                  <p className="text-3xl font-bold text-gray-900">{stats.tier_distribution.platinum}</p>
+                  <p className="text-sm font-medium text-slate-500">Platinum</p>
+                  <p className="text-2xl font-bold text-slate-900">{stats.tier_distribution.platinum || 0}</p>
                 </div>
-                <div className="h-10 w-10 rounded-full bg-purple-500 flex items-center justify-center">
-                  <Star className="h-6 w-6 text-white" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
-      {/* Search and Filters */}
-      <Card className="shadow-lg">
-        <CardContent className="p-6">
-          <div className="flex gap-4">
-            <div className="flex-1 flex gap-2">
-              <Input
-                placeholder="Search by name or email..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyPress={(e) => e.key === "Enter" && handleSearch()}
-                className="flex-1"
-              />
-              <Button onClick={handleSearch} className="bg-blue-600 hover:bg-blue-700">
-                <Search className="h-4 w-4 mr-2" />
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+          
+          {/* Main Content (Users List) */}
+          <div className="xl:col-span-2 space-y-6">
+            
+            {/* Search and Filters */}
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input
+                  placeholder="Search users by name or email..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onKeyPress={(e) => e.key === "Enter" && handleSearch()}
+                  className="pl-9 bg-white border-slate-200 shadow-sm"
+                />
+              </div>
+              <Button onClick={handleSearch} className="bg-slate-900 text-white hover:bg-slate-800 shadow-sm">
                 Search
               </Button>
+              <Select value={tierFilter} onValueChange={setTierFilter}>
+                <SelectTrigger className="w-[180px] bg-white border-slate-200 shadow-sm">
+                  <Filter className="h-4 w-4 mr-2 text-slate-400" />
+                  <SelectValue placeholder="Filter Tier" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Tiers</SelectItem>
+                  <SelectItem value="none">Member (Base)</SelectItem>
+                  <SelectItem value="silver">Silver</SelectItem>
+                  <SelectItem value="gold">Gold</SelectItem>
+                  <SelectItem value="platinum">Platinum</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
-            <Select value={tierFilter} onValueChange={setTierFilter}>
-              <SelectTrigger className="w-48">
-                <Filter className="h-4 w-4 mr-2" />
-                <SelectValue placeholder="Filter by tier" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Tiers</SelectItem>
-                <SelectItem value="none">Member</SelectItem>
-                <SelectItem value="silver">Silver</SelectItem>
-                <SelectItem value="gold">Gold</SelectItem>
-                <SelectItem value="platinum">Platinum</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Users Table */}
-      <Card className="shadow-lg">
-        <CardHeader>
-          <CardTitle>All Users</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="flex justify-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-            </div>
-          ) : users.length === 0 ? (
-            <div className="text-center py-12 text-gray-600">
-              <Users className="h-16 w-16 mx-auto mb-4 text-gray-400" />
-              <p>No users found</p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {users.map((user) => (
-                <Card key={user.id} className="border-2 hover:border-blue-300 transition-all">
-                  <CardContent className="p-6">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <h3 className="text-lg font-bold text-gray-900">{user.name}</h3>
-                          <Badge className={`${getTierColor(user.loyalty_tier)} border-0`}>
-                            {user.loyalty_tier === "none" ? "Member" : user.loyalty_tier}
-                          </Badge>
-                          {user.is_corporate && (
-                            <Badge className="bg-indigo-100 text-indigo-800 border-indigo-300">
-                              Corporate
-                            </Badge>
-                          )}
-                        </div>
-
-                        <div className="grid grid-cols-4 gap-4 text-sm mb-4">
-                          <div>
-                            <p className="text-gray-600 mb-1">Email</p>
-                            <p className="font-semibold text-gray-900">{user.email}</p>
-                          </div>
-                          <div>
-                            <p className="text-gray-600 mb-1">Nationality</p>
-                            <p className="font-semibold text-gray-900">{user.nationality}</p>
-                          </div>
-                          <div>
-                            <p className="text-gray-600 mb-1">Total Stays</p>
-                            <p className="font-semibold text-gray-900">{user.total_stays}</p>
-                          </div>
-                          <div>
-                            <p className="text-gray-600 mb-1">Total Spent</p>
-                            <p className="font-semibold text-gray-900">
-                              ETB {user.total_spend_etb.toLocaleString()}
-                            </p>
-                          </div>
-                        </div>
-
+            {/* Users List */}
+            {loading ? (
+              <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-slate-200">
+                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-slate-900 mb-4"></div>
+                <p className="text-slate-500">Loading users...</p>
+              </div>
+            ) : users.length === 0 ? (
+              <div className="text-center py-20 bg-white rounded-xl border border-slate-200">
+                <Users className="h-12 w-12 mx-auto mb-3 text-slate-300" />
+                <h3 className="text-lg font-medium text-slate-900">No users found</h3>
+                <p className="text-slate-500">Try adjusting your search or filters.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {users.map((user) => (
+                  <Card key={user.id} className="border-slate-200 shadow-sm hover:shadow-md transition-shadow bg-white">
+                    <CardContent className="p-6">
+                      
+                      {/* Top Row: User Identity & Actions */}
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
                         <div className="flex items-center gap-4">
-                          <div className="flex items-center gap-2 text-sm">
-                            <Award className="h-4 w-4 text-amber-600" />
-                            <span className="font-semibold text-gray-900">
-                              {user.loyalty_points.toLocaleString()} Points
-                            </span>
+                          <div className="h-12 w-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 font-semibold text-lg shrink-0">
+                            {getInitials(user.full_name)}
                           </div>
-                          {user.segment && (
-                            <Badge className="bg-purple-100 text-purple-800 border-purple-300">
-                              {user.segment.replace("_", " ")}
-                            </Badge>
-                          )}
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <h3 className="text-lg font-semibold text-slate-900">{user.full_name}</h3>
+                              <Badge className={`border ${getTierStyles(user.loyalty_points >= 5000 ? "platinum" : user.loyalty_points >= 3000 ? "gold" : user.loyalty_points >= 1000 ? "silver" : "member")}`}>
+                                {user.loyalty_points >= 5000 ? "Platinum" : user.loyalty_points >= 3000 ? "Gold" : user.loyalty_points >= 1000 ? "Silver" : "Member"}
+                              </Badge>
+                            </div>
+                            <div className="flex items-center gap-4 text-sm text-slate-500">
+                              <span className="flex items-center gap-1.5">
+                                <Mail className="h-3.5 w-3.5" /> {user.email}
+                              </span>
+                              <span className="flex items-center gap-1.5">
+                                <Globe className="h-3.5 w-3.5" /> {user.location}
+                              </span>
+                            </div>
+                          </div>
                         </div>
                       </div>
 
-                      <div className="ml-6">
-                        <p className="text-sm text-gray-600 mb-2">Update Tier</p>
-                        <Select
-                          value={user.loyalty_tier}
-                          onValueChange={(value) => handleUpdateTier(user.id, value)}
-                        >
-                          <SelectTrigger className="w-40">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="none">Member</SelectItem>
-                            <SelectItem value="silver">Silver</SelectItem>
-                            <SelectItem value="gold">Gold</SelectItem>
-                            <SelectItem value="platinum">Platinum</SelectItem>
-                          </SelectContent>
-                        </Select>
+                      {/* Bottom Row: Key Metrics */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 rounded-xl bg-slate-50/50 border border-slate-100">
+                        <div>
+                          <p className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5">
+                            <BedDouble className="h-3.5 w-3.5" /> Total Bookings
+                          </p>
+                          <p className="font-semibold text-slate-900">{user.total_bookings}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5">
+                            <Wallet className="h-3.5 w-3.5" /> Total Spent
+                          </p>
+                          <p className="font-semibold text-slate-900">
+                            ETB {user.total_spent_etb?.toLocaleString()}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5">
+                            <Award className="h-3.5 w-3.5 text-amber-500" /> Loyalty Points
+                          </p>
+                          <p className="font-semibold text-slate-900">
+                            {user.loyalty_points?.toLocaleString()}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
 
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-4 mt-8">
-              <Button
-                onClick={() => setPage(page - 1)}
-                disabled={page === 1}
-                variant="outline"
-              >
-                <ChevronLeft className="h-4 w-4 mr-2" />
-                Previous
-              </Button>
-              <span className="text-sm text-gray-600">
-                Page {page} of {totalPages}
-              </span>
-              <Button
-                onClick={() => setPage(page + 1)}
-                disabled={page === totalPages}
-                variant="outline"
-              >
-                Next
-                <ChevronRight className="h-4 w-4 ml-2" />
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
 
-      {/* Top Spenders */}
-      {stats && stats.top_spenders.length > 0 && (
-        <Card className="shadow-lg border-2 border-amber-200">
-          <CardHeader className="bg-gradient-to-r from-amber-500 to-orange-500 text-white">
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5" />
-              Top 10 Spenders
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-6">
-            <div className="space-y-3">
-              {stats.top_spenders.map((spender: any, idx: number) => (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between p-4 bg-gradient-to-r from-amber-50 to-orange-50 rounded-lg border border-amber-200"
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-full bg-amber-500 text-white flex items-center justify-center font-bold">
-                      {idx + 1}
-                    </div>
-                    <div>
-                      <p className="font-bold text-gray-900">{spender.name}</p>
-                      <p className="text-sm text-gray-600">{spender.email}</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xl font-bold text-gray-900">
-                      ETB {spender.total_spend_etb.toLocaleString()}
-                    </p>
-                    <Badge className={`${getTierColor(spender.loyalty_tier)} border-0 mt-1`}>
-                      {spender.loyalty_tier === "none" ? "Member" : spender.loyalty_tier}
-                    </Badge>
-                  </div>
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between border-t border-slate-200 pt-6 mt-6">
+                <p className="text-sm text-slate-500">
+                  Showing page <span className="font-medium text-slate-900">{page}</span> of{" "}
+                  <span className="font-medium text-slate-900">{totalPages}</span>
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={() => setPage(page - 1)}
+                    disabled={page === 1}
+                    variant="outline"
+                    className="bg-white"
+                  >
+                    <ChevronLeft className="h-4 w-4 mr-1" /> Prev
+                  </Button>
+                  <Button
+                    onClick={() => setPage(page + 1)}
+                    disabled={page === totalPages}
+                    variant="outline"
+                    className="bg-white"
+                  >
+                    Next <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+              </div>
+            )}
+          </div>
+
+          {/* Sidebar: Top Spenders */}
+          <div className="xl:col-span-1">
+            {stats && stats.top_spenders?.length > 0 && (
+              <Card className="border-slate-200 shadow-sm bg-white sticky top-8">
+                <CardHeader className="border-b border-slate-100 bg-slate-50/50 pb-4">
+                  <CardTitle className="flex items-center gap-2 text-lg text-slate-900">
+                    <Trophy className="h-5 w-5 text-amber-500" />
+                    Top Spenders
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="divide-y divide-slate-100">
+                    {stats.top_spenders.map((spender: any, idx: number) => (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-between p-4 hover:bg-slate-50 transition-colors"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className={`h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold ${
+                            idx === 0 ? "bg-amber-100 text-amber-700" :
+                            idx === 1 ? "bg-slate-200 text-slate-700" :
+                            idx === 2 ? "bg-amber-50 text-amber-800" :
+                            "bg-slate-100 text-slate-500"
+                          }`}>
+                            {idx + 1}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-sm text-slate-900">{spender.name}</p>
+                            <div className="flex items-center gap-2 mt-0.5">
+                               <Badge variant="secondary" className="text-[10px] px-1.5 h-4 bg-slate-100 text-slate-500">
+                                {spender.loyalty_tier === "none" ? "MEMBER" : spender.loyalty_tier.toUpperCase()}
+                              </Badge>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-bold text-slate-900">
+                            ETB {spender.total_spend_etb?.toLocaleString()}
+                          </p>
+                          <p className="text-[11px] text-slate-500 mt-0.5">Total Spent</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+          
+        </div>
+      </div>
     </div>
   );
-}
-
-export default function AdminUsersPage() {
-  return <AdminUsersContent />;
 }

@@ -59,20 +59,17 @@ export default function UserDashboardPage() {
   const fetchUserData = async (userId: number) => {
     try {
       const token = localStorage.getItem("auth_token");
-      const res = await fetch(`${API_BASE}/api/users/${userId}`, {
+      const res = await fetch(`${API_BASE}/api/users/${userId}?t=${Date.now()}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
+        cache: 'no-store'
       });
 
       if (res.ok) {
         const data = await res.json();
-        setUserData({
-          ...data,
-          loyalty_points: Math.floor(Math.random() * 5000) + 1000, // Mock loyalty points
-          total_bookings: 0, // Will be updated from bookings
-          total_spent_etb: 0, // Will be updated from bookings
-        });
+        console.log("User data fetched:", data); // Debug log
+        setUserData(data);
       }
     } catch (err) {
       console.error("Failed to fetch user data:", err);
@@ -93,15 +90,6 @@ export default function UserDashboardPage() {
       if (res.ok) {
         const data = await res.json();
         setBookings(data);
-        
-        // Update user stats
-        if (userData) {
-          setUserData({
-            ...userData,
-            total_bookings: data.length,
-            total_spent_etb: data.reduce((sum: number, b: Booking) => sum + b.total_amount_etb, 0),
-          });
-        }
       }
     } catch (err) {
       console.error("Failed to fetch bookings:", err);
@@ -191,16 +179,18 @@ export default function UserDashboardPage() {
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="profile" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 max-w-md">
-            <TabsTrigger value="profile">Profile</TabsTrigger>
-            <TabsTrigger value="bookings">My Bookings</TabsTrigger>
-            <TabsTrigger value="loyalty">Loyalty Rewards</TabsTrigger>
-          </TabsList>
+        <Tabs defaultValue="profile" className="space-y-4">
+          <div className="flex justify-center">
+            <TabsList className="grid grid-cols-3 w-full max-w-md bg-white border border-gray-200 h-9">
+              <TabsTrigger value="profile" className="data-active:bg-amber-500 data-active:text-white text-xs font-medium">Profile</TabsTrigger>
+              <TabsTrigger value="bookings" className="data-active:bg-amber-500 data-active:text-white text-xs font-medium">My Bookings</TabsTrigger>
+              <TabsTrigger value="loyalty" className="data-active:bg-amber-500 data-active:text-white text-xs font-medium">Loyalty Rewards</TabsTrigger>
+            </TabsList>
+          </div>
 
           {/* Profile Tab */}
-          <TabsContent value="profile">
-            <Card className="shadow-xl bg-white">
+          <TabsContent value="profile" className="w-full">
+            <Card className="shadow-xl bg-white w-full">
               <CardHeader className="bg-gradient-to-r from-amber-500 to-orange-500 text-white">
                 <CardTitle className="text-2xl flex items-center gap-2">
                   <User className="h-6 w-6" />
@@ -239,8 +229,8 @@ export default function UserDashboardPage() {
           </TabsContent>
 
           {/* Bookings Tab */}
-          <TabsContent value="bookings">
-            <Card className="shadow-xl bg-white">
+          <TabsContent value="bookings" className="w-full">
+            <Card className="shadow-xl bg-white w-full">
               <CardHeader className="bg-gradient-to-r from-blue-500 to-indigo-500 text-white">
                 <CardTitle className="text-2xl flex items-center gap-2">
                   <Calendar className="h-6 w-6" />
@@ -311,8 +301,8 @@ export default function UserDashboardPage() {
           </TabsContent>
 
           {/* Loyalty Tab */}
-          <TabsContent value="loyalty">
-            <Card className="shadow-xl bg-white">
+          <TabsContent value="loyalty" className="w-full">
+            <Card className="shadow-xl bg-white w-full">
               <CardHeader className="bg-gradient-to-r from-purple-500 to-pink-500 text-white">
                 <CardTitle className="text-2xl flex items-center gap-2">
                   <Award className="h-6 w-6" />
@@ -321,7 +311,7 @@ export default function UserDashboardPage() {
               </CardHeader>
               <CardContent className="p-8 bg-white">
                 <div className="text-center mb-8">
-                  <div className="inline-block p-6 bg-gradient-to-br from-amber-100 to-orange-100 rounded-full mb-4">
+                  <div className="inline-block p-6 bg-white border-2 border-amber-200 rounded-full mb-4">
                     <Award className="h-16 w-16 text-amber-600" />
                   </div>
                   <h3 className="text-3xl font-bold text-gray-900 mb-2">
@@ -356,7 +346,7 @@ export default function UserDashboardPage() {
                   </Card>
                 </div>
 
-                <div className="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200 rounded-lg p-6">
+                <div className="bg-white border-2 border-amber-200 rounded-lg p-6">
                   <h4 className="font-bold text-gray-900 mb-4">How to Earn More Points</h4>
                   <ul className="space-y-2 text-gray-700">
                     <li className="flex items-center gap-2">

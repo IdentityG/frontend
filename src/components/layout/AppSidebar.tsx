@@ -21,10 +21,11 @@ import { cn } from "@/lib/utils";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: BarChart3 },
+  { name: "Airline Pricing", href: "/airline-pricing", icon: Sparkles, badge: "NEW" },
   { name: "Pricing & Inventory", href: "/pricing", icon: CalendarDays },
   { name: "Packages", href: "/packages", icon: PackageCheck },
   { name: "AI Simulator", href: "/simulate", icon: Sparkles, badge: "Demo" },
-  { name: "Ask Revenue AI", href: "/ask", icon: MessageSquare, badge: "Gemini" },
+  { name: "Ask Revenue AI", href: "/ask", icon: MessageSquare, badge: "AI" },
   { name: "User Management", href: "/admin-users", icon: Users, adminOnly: true },
   { name: "All Bookings", href: "/admin-bookings", icon: CalendarDays, adminOnly: true },
   { name: "My Profile", href: "/profile", icon: UserCircle },
@@ -116,14 +117,19 @@ export function AppSidebar() {
                 />
                 {item.name}
                 
-                {item.name === "AI Simulator" && (
+                {item.badge === "NEW" && (
+                  <span className="ml-auto inline-flex items-center rounded-full bg-green-500/20 px-2.5 py-0.5 text-xs font-medium text-green-400">
+                    NEW
+                  </span>
+                )}
+                {item.badge === "Demo" && (
                   <span className="ml-auto inline-flex items-center rounded-full bg-primary/20 px-2.5 py-0.5 text-xs font-medium text-primary">
                     Demo
                   </span>
                 )}
-                {item.name === "Ask Revenue AI" && (
+                {item.badge === "AI" && (
                   <span className="ml-auto inline-flex items-center rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-medium text-emerald-400">
-                    Gemini
+                    AI
                   </span>
                 )}
               </Link>

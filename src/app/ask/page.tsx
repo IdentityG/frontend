@@ -65,7 +65,7 @@ function AskPageContent() {
           Ask the Revenue AI
         </h1>
         <p className="text-muted-foreground">
-          Natural language interface to the Kuraz AI engine. Powered by Gemini.
+          Natural language interface to the Kuraz AI engine. Powered by Groq (Llama 3.1 70B).
         </p>
       </div>
 

@@ -143,17 +143,35 @@ export default function BookingPage() {
     }
 
     try {
-      const res = await fetch(
-        `${API_BASE}/api/destinations/calculate-price?` +
-        `destination_code=${formData.destination_code}&` +
-        `room_type=${formData.room_type}&` +
-        `check_in=${formData.check_in}&` +
-        `check_out=${formData.check_out}&` +
-        `adults=${formData.adults}`
-      );
+      // Use new airline pricing API
+      const res = await fetch(`${API_BASE}/api/pricing/calculate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          destination_code: formData.destination_code,
+          room_type: formData.room_type,
+          check_in: formData.check_in,
+          adults: formData.adults,
+          use_ai: true
+        })
+      });
+      
       if (res.ok) {
         const data = await res.json();
-        setPriceCalculation(data);
+        // Transform to match existing structure
+        const nights = Math.ceil((new Date(formData.check_out).getTime() - new Date(formData.check_in).getTime()) / (1000 * 60 * 60 * 24));
+        setPriceCalculation({
+          base_rate_etb: data.pricing.base_rate,
+          optimized_rate_etb: data.pricing.optimized_rate,
+          nights: nights,
+          room_total_etb: data.pricing.optimized_rate * nights,
+          occupancy_rate: data.pricing.pricing_factors.current_occupancy_pct,
+          pricing_factors: data.pricing.pricing_factors,
+          discount_applied_pct: data.pricing.discount_applied_pct,
+          savings_etb: data.pricing.savings_etb,
+          fare_class: data.pricing.fare_class,
+          restrictions: data.pricing.restrictions
+        });
       }
     } catch (err) {
       console.error("Failed to calculate price:", err);
@@ -608,16 +626,62 @@ export default function BookingPage() {
                       </div>
                     </div>
                     <div className="space-y-3 bg-white/60 backdrop-blur-sm rounded-xl p-6">
+                      {priceCalculation.discount_applied_pct > 0 && (
+                        <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-3">
+                          <div className="flex items-center justify-between">
+                            <span className="text-green-700 font-semibold flex items-center gap-2">
+                              <Sparkles className="h-4 w-4" />
+                              {priceCalculation.fare_class} Fare
+                            </span>
+                            <span className="text-green-700 font-bold">
+                              {priceCalculation.discount_applied_pct}% OFF
+                            </span>
+                          </div>
+                          <p className="text-xs text-green-600 mt-1">
+                            You save ETB {priceCalculation.savings_etb.toLocaleString()} per night!
+                          </p>
+                        </div>
+                      )}
+                      
+                      <div className="flex justify-between text-gray-500 text-sm">
+                        <span>Base Rate</span>
+                        <span className={priceCalculation.discount_applied_pct > 0 ? 'line-through' : ''}>
+                          ETB {priceCalculation.base_rate_etb.toLocaleString()}
+                        </span>
+                      </div>
+                      
                       <div className="flex justify-between text-gray-700 text-lg">
                         <span className="font-medium">Nightly Rate (Optimized)</span>
                         <span className="font-bold text-pink-600">
                           ETB {priceCalculation.optimized_rate_etb.toLocaleString()}
                         </span>
                       </div>
+                      
                       <div className="flex justify-between text-gray-700">
                         <span className="font-medium">Number of Nights</span>
                         <span className="font-bold">{priceCalculation.nights}</span>
                       </div>
+                      
+                      {priceCalculation.pricing_factors && (
+                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs space-y-1">
+                          <p className="font-semibold text-blue-900 mb-2">Pricing Factors:</p>
+                          <div className="flex justify-between text-blue-700">
+                            <span>Days until arrival:</span>
+                            <span className="font-medium">{priceCalculation.pricing_factors.days_until_arrival} days</span>
+                          </div>
+                          <div className="flex justify-between text-blue-700">
+                            <span>Current occupancy:</span>
+                            <span className="font-medium">{priceCalculation.pricing_factors.current_occupancy_pct}%</span>
+                          </div>
+                          {priceCalculation.pricing_factors.weekend_premium > 1 && (
+                            <div className="flex justify-between text-blue-700">
+                              <span>Weekend premium:</span>
+                              <span className="font-medium">+{((priceCalculation.pricing_factors.weekend_premium - 1) * 100).toFixed(0)}%</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      
                       <div className="border-t-2 border-pink-300 pt-3 flex justify-between text-2xl font-bold">
                         <span className="bg-gradient-to-r from-pink-600 to-orange-600 bg-clip-text text-transparent">
                           Room Total
@@ -986,7 +1050,7 @@ export default function BookingPage() {
               </div>
 
               <div className="flex flex-col sm:flex-row gap-5 justify-center mt-10">
-                <Link href="/profile">
+                <Link href="/user-dashboard">
                   <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 px-10 py-7 text-lg font-bold shadow-xl shadow-indigo-300">
                     <User className="mr-2 h-5 w-5" />
                     View My Bookings
